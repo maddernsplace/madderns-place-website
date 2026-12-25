@@ -1916,5 +1916,67 @@
   }
 })();
 </script>
+<style>
+html:has(#mowBooking[open]){overflow:hidden}
+#mowBooking{position:fixed;inset:0;margin:auto;width:min(510px,calc(100vw - 32px));height:min(750px,calc(100dvh - 48px));max-width:none;max-height:none;padding:0;border:0;border-radius:22px;background:#f7f5ee;color:#193d27;box-shadow:0 24px 100px #0c241c55;overflow:hidden}
+#mowBooking::backdrop{background:rgba(12,31,22,.58);backdrop-filter:blur(4px)}
+#mowBooking iframe{width:100%;height:100%;display:block;border:0}
+#mowClose{position:absolute;z-index:2;right:13px;top:21px;border:1px solid #ffffff60;border-radius:50%;background:#193d27;color:white;width:38px;height:38px;cursor:pointer;font:24px/1 system-ui}
+#mowClose:hover{background:#355c41}
+#mowClose:focus-visible{outline:3px solid #d6eecb}
+#mowFallback{position:absolute;inset:0;background:#f7f5ee;padding:95px 24px;text-align:center;font:16px/1.6 system-ui}
+#mowFallback a{color:#245937;text-decoration:underline}
+@media(max-width:550px){#mowBooking{width:100%;height:96dvh;inset:auto 0 0;border-radius:20px 20px 0 0}#mowClose{top:18px;right:9px;width:36px;height:36px}}
+</style>
+<dialog id="mowBooking" aria-label="Book lawn mowing with Ziggy">
+  <button id="mowClose" aria-label="Close booking" type="button" autofocus>×</button>
+  <iframe title="Book lawn mowing with Ziggy" referrerpolicy="no-referrer"></iframe>
+  <div id="mowFallback">Opening Ziggy…</div>
+</dialog>
+<script>
+(()=>{
+  const root='https://accountant.maddernsplace.com.au'
+  const link=root+'/book.html'
+  const dialog=document.getElementById('mowBooking')
+  const frame=dialog.querySelector('iframe')
+  const notice=document.getElementById('mowFallback')
+  if(!dialog.showModal)return
+  let timer
+  function openBooking(hash=''){
+    if(!dialog.open)dialog.showModal()
+    if(frame.hasAttribute('src')&&!hash)return
+    frame.src=link+'?embed=1'+hash
+    timer=setTimeout(()=>{
+      notice.textContent='Taking longer than expected. '
+      const a=document.createElement('a')
+      a.href=link+hash
+      a.textContent='Open booking in this tab'
+      notice.append(a)
+    },10000)
+  }
+  document.querySelectorAll('a[href="'+link+'"]').forEach(a=>{
+    a.setAttribute('aria-haspopup','dialog')
+    a.addEventListener('click',e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+      e.preventDefault()
+      openBooking()
+    })
+  })
+  document.getElementById('mowClose').onclick=()=>dialog.close()
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
+  window.addEventListener('message',e=>{
+    if(e.origin!==root||e.source!==frame.contentWindow)return
+    switch(e.data?.type){
+      case 'booking-ready':clearTimeout(timer);notice.hidden=true;break
+      case 'booking-close':dialog.close();break
+      case 'booking-contact':dialog.close();location.hash='contact';break
+      case 'booking-checkout':
+        if(!dialog.open||typeof e.data.url!=='string')return
+        if(e.data.url.startsWith('https://checkout.stripe.com/')&&new URL(e.data.url).origin==='https://checkout.stripe.com')location.assign(e.data.url)
+    }
+  })
+  if(/^#(paid|cancel)=[a-f0-9-]{36}$/i.test(location.hash))openBooking(location.hash)
+})()
+</script>
 </body>
 </html>
